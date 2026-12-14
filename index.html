@@ -77,6 +77,12 @@
 
   function hien(html) {
     html = html.replace('<base target="_top">', '');
+    // document.write thay cả phần <head>: gắn lại khai báo app để Chrome/Safari vẫn nhận là app cài được
+    html = html.replace(/<head[^>]*>/i, function (h) {
+      return h + '<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">' +
+        '<link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b3324">' +
+        '<meta name="apple-mobile-web-app-title" content="Chứng khoán">';
+    });
     document.open(); document.write(html); document.close();
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); moiCai = e; veNutCai(); }); // document.open xóa sự kiện cũ
     setTimeout(veNutCai, 1200);

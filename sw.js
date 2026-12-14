@@ -1,7 +1,7 @@
 // Service worker: giúp điện thoại nhận trang là app (cài được) và mở được trang khởi động khi mạng chập chờn
-var BAN = 'ck-v1';
+var BAN = 'ck-v2';
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(BAN).then(function (c) { return c.addAll(['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-192.png']); }));
+  e.waitUntil(caches.open(BAN).then(function (c) { return c.addAll(['./', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png']); }).catch(function () {}));
   self.skipWaiting();
 });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
