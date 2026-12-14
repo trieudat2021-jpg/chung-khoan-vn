@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b3324">
 <title>Chứng khoán VN</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -80,7 +80,7 @@
     html = html.replace('<base target="_top">', '');
     // document.write thay cả phần <head>: gắn lại khai báo app để Chrome/Safari vẫn nhận là app cài được
     html = html.replace(/<head[^>]*>/i, function (h) {
-      return h + '<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">' +
+      return h + '<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">' +
         '<link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b3324">' +
         '<meta name="apple-mobile-web-app-title" content="Chứng khoán">';
     });
@@ -103,6 +103,6 @@
 </script>
 </head>
 <body>
-<div class="sp"><img src="icon.svg" alt=""><i></i><div id="tt">Đang mở Chứng khoán VN…</div></div>
+<div class="sp"><img src="icon-192.png" alt=""><i></i><div id="tt">Đang mở Chứng khoán VN…</div></div>
 </body>
 </html>
