@@ -7,7 +7,7 @@
 <title>Chứng khoán VN</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -20,11 +20,43 @@
   @keyframes x { to { transform: rotate(360deg); } }
 </style>
 <script>
-// Giao diện và dữ liệu lấy từ Google Apps Script. Khóa truy cập lưu trên máy (localStorage), không nằm trong trang này.
+// Giao diện và dữ liệu lấy từ Google Apps Script. Khóa truy cập chỉ nằm trong link riêng của bạn, không nằm trong mã trang này.
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycby_8Sg-br-nqLsDMglangvLRreU4l5DmmpXiWJLCr7WdhLZJBzP8W7vMBnLHQRz6dm72Q/exec';
+  // Giữ khóa trên địa chỉ trang: khi chuyển từ Telegram sang Chrome/Safari hoặc cài ra màn hình chính, khóa đi theo
   var m = location.hash.match(/k=([\w-]+)/);
-  if (m) { localStorage.setItem('ck_key', m[1]); history.replaceState(null, '', location.pathname); }
+  if (m) localStorage.setItem('ck_key', m[1]);
+  else if (localStorage.getItem('ck_key')) history.replaceState(null, '', location.pathname + '#k=' + localStorage.getItem('ck_key'));
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  var moiCai = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); moiCai = e; veNutCai(); });
+
+  // Gợi ý cài app (chỉ hiện khi đang mở trong trình duyệt, chưa cài)
+  function veNutCai() {
+    var daCai = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    if (daCai || Date.now() < Number(localStorage.getItem('ck_an') || 0) || !document.body) return;
+    var cu = document.getElementById('ck-cai'); if (cu) cu.remove();
+    var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua);
+    var trongApp = /Telegram|FBAN|FBAV|Instagram|Zalo|Line\//i.test(ua) || (android && /; wv\)/.test(ua));
+    var nd;
+    if (moiCai) nd = 'Cài app ra màn hình chính để mở toàn màn hình, không có thanh địa chỉ.';
+    else if (ios) nd = (trongApp ? '1. Bấm biểu tượng <b>la bàn Safari</b> (hoặc ⋯ → Mở trong Safari).<br>2. ' : '') +
+      'Bấm nút <b>Chia sẻ</b> <span style="font-size:17px">⬆️</span> ở dưới → chọn <b>Thêm vào MH chính</b> → <b>Thêm</b>.';
+    else nd = (trongApp ? '1. Bấm <b>⋮</b> góc trên bên phải → <b>Mở bằng Chrome</b>.<br>2. ' : '') +
+      'Trong Chrome bấm <b>⋮</b> → <b>Thêm vào màn hình chính</b> (hoặc <b>Cài đặt ứng dụng</b>) → <b>Cài đặt</b>.';
+    var d = document.createElement('div');
+    d.id = 'ck-cai';
+    d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:50;background:#0b3324;color:#fff;' +
+      'border-radius:20px;padding:14px 14px 12px;box-shadow:0 12px 30px rgba(0,0,0,.35);font:14px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;max-width:540px;margin:0 auto';
+    d.innerHTML = '<div style="display:flex;gap:12px;align-items:flex-start"><img src="icon-192.png" style="width:44px;height:44px;border-radius:12px;flex:none">' +
+      '<div><b style="font-size:15px">Cài app Chứng khoán VN</b><div style="opacity:.85;margin-top:3px">' + nd + '</div></div></div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">' +
+      '<button id="ck-sau" style="border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700">Để sau</button>' +
+      (moiCai ? '<button id="ck-ok" style="border:0;background:#c4f060;color:#0b3324;border-radius:999px;padding:9px 18px;font:inherit;font-weight:800">Cài đặt</button>' : '') + '</div>';
+    document.body.appendChild(d);
+    document.getElementById('ck-sau').onclick = function () { localStorage.setItem('ck_an', Date.now() + 3 * 86400000); d.remove(); };
+    if (moiCai) document.getElementById('ck-ok').onclick = function () { moiCai.prompt(); moiCai = null; d.remove(); };
+  }
   var K = localStorage.getItem('ck_key') || '';
   var TEN = ['apiTongQuan', 'apiLamMoi', 'apiKhoaHoc', 'apiThemMa', 'apiXoaMa', 'apiLuuNguong', 'apiGuiBaoCao'];
   function runner() {
@@ -46,6 +78,8 @@
   function hien(html) {
     html = html.replace('<base target="_top">', '');
     document.open(); document.write(html); document.close();
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); moiCai = e; veNutCai(); }); // document.open xóa sự kiện cũ
+    setTimeout(veNutCai, 1200);
   }
   var cu = localStorage.getItem('ck_ui');
   var tai = fetch(API + '?a=ui').then(function (x) { return x.json(); }).then(function (j) {
