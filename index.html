@@ -58,20 +58,21 @@
     if (moiCai) document.getElementById('ck-ok').onclick = function () { moiCai.prompt(); moiCai = null; d.remove(); };
   }
   var K = localStorage.getItem('ck_key') || '';
-  var TEN = ['apiTongQuan', 'apiLamMoi', 'apiKhoaHoc', 'apiThemMa', 'apiXoaMa', 'apiLuuNguong', 'apiGuiBaoCao'];
   function runner() {
     var ok = function () {}, fail = function (e) { console.error(e); };
-    var r = { withSuccessHandler: function (f) { ok = f; return r; }, withFailureHandler: function (f) { fail = f; return r; } };
-    TEN.forEach(function (n) {
-      r[n] = function (arg) {
+    var r = { withSuccessHandler: function (f) { ok = f; return p; }, withFailureHandler: function (f) { fail = f; return p; } };
+    // Mọi chức năng api... của máy chủ đều gọi được, không cần liệt kê từng cái
+    var p = new Proxy(r, { get: function (o, n) {
+      if (n in o || typeof n !== 'string') return o[n];
+      return function (arg) {
         if (!K) { fail(new Error('Hãy mở app bằng link được gửi qua Telegram (Google Sheet → menu 📈 Chứng khoán → 7).')); return; }
         var url = API + '?a=' + n + '&k=' + encodeURIComponent(K) + (arg === undefined ? '' : '&arg=' + encodeURIComponent(JSON.stringify(arg)));
         fetch(url).then(function (x) { return x.json(); })
           .then(function (j) { j.ok ? ok(j.data) : fail(new Error(j.loi)); })
           .catch(function () { fail(new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')); });
       };
-    });
-    return r;
+    } });
+    return p;
   }
   window.google = { script: { get run() { return runner(); } } };
 
