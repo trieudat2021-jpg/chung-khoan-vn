@@ -1,0 +1,18 @@
+{
+  "name": "Chứng khoán VN",
+  "short_name": "Chứng khoán",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b3324",
+  "theme_color": "#0b3324",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

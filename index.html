@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3324">
+<title>Chứng khoán VN</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Chứng khoán">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b3324; color: #fff; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .sp { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px; box-sizing: border-box; }
+  .sp img { width: 84px; height: 84px; border-radius: 22px; }
+  .sp i { width: 28px; height: 28px; border: 3px solid rgba(196,240,96,.25); border-top-color: #c4f060; border-radius: 50%; animation: x 1s linear infinite; }
+  @keyframes x { to { transform: rotate(360deg); } }
+</style>
+<script>
+// Giao diện và dữ liệu lấy từ Google Apps Script. Khóa truy cập lưu trên máy (localStorage), không nằm trong trang này.
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycby_8Sg-br-nqLsDMglangvLRreU4l5DmmpXiWJLCr7WdhLZJBzP8W7vMBnLHQRz6dm72Q/exec';
+  var m = location.hash.match(/k=([\w-]+)/);
+  if (m) { localStorage.setItem('ck_key', m[1]); history.replaceState(null, '', location.pathname); }
+  var K = localStorage.getItem('ck_key') || '';
+  var TEN = ['apiTongQuan', 'apiLamMoi', 'apiKhoaHoc', 'apiThemMa', 'apiXoaMa', 'apiLuuNguong', 'apiGuiBaoCao'];
+  function runner() {
+    var ok = function () {}, fail = function (e) { console.error(e); };
+    var r = { withSuccessHandler: function (f) { ok = f; return r; }, withFailureHandler: function (f) { fail = f; return r; } };
+    TEN.forEach(function (n) {
+      r[n] = function (arg) {
+        if (!K) { fail(new Error('Hãy mở app bằng link được gửi qua Telegram (Google Sheet → menu 📈 Chứng khoán → 7).')); return; }
+        var url = API + '?a=' + n + '&k=' + encodeURIComponent(K) + (arg === undefined ? '' : '&arg=' + encodeURIComponent(JSON.stringify(arg)));
+        fetch(url).then(function (x) { return x.json(); })
+          .then(function (j) { j.ok ? ok(j.data) : fail(new Error(j.loi)); })
+          .catch(function () { fail(new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.')); });
+      };
+    });
+    return r;
+  }
+  window.google = { script: { get run() { return runner(); } } };
+
+  function hien(html) {
+    html = html.replace('<base target="_top">', '');
+    document.open(); document.write(html); document.close();
+  }
+  var cu = localStorage.getItem('ck_ui');
+  var tai = fetch(API + '?a=ui').then(function (x) { return x.json(); }).then(function (j) {
+    if (j.ok && j.data) { localStorage.setItem('ck_ui', j.data); return j.data; }
+  });
+  if (cu) { // mở ngay bằng giao diện đã lưu, bản mới (nếu có) dùng cho lần mở sau
+    window.addEventListener('DOMContentLoaded', function () { hien(cu); });
+  } else {
+    tai.then(function (h) { if (h) hien(h); else throw 0; }).catch(function () {
+      document.getElementById('tt').textContent = 'Không tải được app. Kiểm tra mạng rồi mở lại.';
+    });
+  }
+})();
+</script>
+</head>
+<body>
+<div class="sp"><img src="icon.svg" alt=""><i></i><div id="tt">Đang mở Chứng khoán VN…</div></div>
+</body>
+</html>
