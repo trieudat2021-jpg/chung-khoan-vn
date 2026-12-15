@@ -65,7 +65,7 @@
     var p = new Proxy(r, { get: function (o, n) {
       if (n in o || typeof n !== 'string') return o[n];
       return function (arg) {
-        if (!K) { fail(new Error('Hãy mở app bằng link được gửi qua Telegram (Google Sheet → menu 📈 Chứng khoán → 7).')); return; }
+        if (!K) { xinKhoa(); fail(new Error('App chưa được kết nối. Hãy dán link app nhận qua Telegram.')); return; }
         var url = API + '?a=' + n + '&k=' + encodeURIComponent(K) + (arg === undefined ? '' : '&arg=' + encodeURIComponent(JSON.stringify(arg)));
         fetch(url).then(function (x) { return x.json(); })
           .then(function (j) { j.ok ? ok(j.data) : fail(new Error(j.loi)); })
@@ -75,6 +75,45 @@
     return p;
   }
   window.google = { script: { get run() { return runner(); } } };
+
+  // App cài ra màn hình chính có thể không mang theo khóa (iPhone, một số trình duyệt Android có bộ nhớ riêng):
+  // cho người dùng dán link một lần, lưu lại cho các lần mở sau.
+  function xinKhoa() {
+    if (!document.body || document.getElementById('ck-khoa')) return;
+    var d = document.createElement('div');
+    d.id = 'ck-khoa';
+    d.style.cssText = 'position:fixed;inset:0;z-index:100;background:rgba(5,25,17,.92);display:flex;align-items:center;justify-content:center;padding:20px;font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif';
+    d.innerHTML = '<div style="background:#fff;color:#0b3324;border-radius:22px;padding:20px;max-width:420px;width:100%;box-sizing:border-box">' +
+      '<div style="display:flex;gap:12px;align-items:center"><img src="icon-192.png" style="width:48px;height:48px;border-radius:12px">' +
+      '<b style="font-size:18px">Kết nối app</b></div>' +
+      '<div style="margin:12px 0">Chỉ cần làm <b>1 lần</b>:<br>1. Mở <b>Telegram</b>, tìm tin nhắn có link app.<br>' +
+      '2. <b>Nhấn giữ</b> vào link → chọn <b>Sao chép</b> (Copy).<br>3. Quay lại đây, bấm <b>Dán link</b>.</div>' +
+      '<input id="ck-k-o" placeholder="Hoặc nhấn giữ ô này → Dán" style="width:100%;box-sizing:border-box;border:2px solid #cfe3d6;border-radius:12px;padding:12px;font:inherit">' +
+      '<div id="ck-k-tb" style="color:#c0392b;min-height:22px;margin-top:6px;font-size:14px"></div>' +
+      '<div style="display:flex;gap:8px">' +
+      '<button id="ck-k-dan" style="flex:1;border:0;background:#c4f060;color:#0b3324;border-radius:999px;padding:12px;font:inherit;font-weight:800">Dán link</button>' +
+      '<button id="ck-k-ok" style="flex:1;border:0;background:#0b3324;color:#fff;border-radius:999px;padding:12px;font:inherit;font-weight:800">Kết nối</button></div></div>';
+    document.body.appendChild(d);
+    var o = document.getElementById('ck-k-o'), tb = document.getElementById('ck-k-tb');
+    function thu(s) {
+      s = (s || '').trim();
+      var m = s.match(/k=([\w-]+)/) || s.match(/^([\w-]{16,})$/);
+      if (!m) { tb.textContent = 'Chưa thấy link app. Hãy sao chép đúng link trong tin nhắn Telegram.'; return; }
+      tb.style.color = '#0b3324'; tb.textContent = 'Đang kiểm tra…';
+      fetch(API + '?a=apiTongQuan&k=' + encodeURIComponent(m[1])).then(function (x) { return x.json(); }).then(function (j) {
+        if (!j.ok) { tb.style.color = '#c0392b'; tb.textContent = j.loi || 'Link không đúng hoặc đã bị đổi. Xin link mới từ chủ app.'; return; }
+        localStorage.setItem('ck_key', m[1]);
+        location.replace(location.pathname + '#k=' + m[1]);
+        location.reload();
+      }).catch(function () { tb.style.color = '#c0392b'; tb.textContent = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'; });
+    }
+    document.getElementById('ck-k-ok').onclick = function () { thu(o.value); };
+    document.getElementById('ck-k-dan').onclick = function () {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(function (s) { o.value = s; thu(s); }, function () { o.focus(); tb.textContent = 'Nhấn giữ vào ô trên → chọn Dán, rồi bấm Kết nối.'; });
+      } else { o.focus(); tb.textContent = 'Nhấn giữ vào ô trên → chọn Dán, rồi bấm Kết nối.'; }
+    };
+  }
 
   function hien(html) {
     html = html.replace('<base target="_top">', '');
@@ -87,6 +126,7 @@
     document.open(); document.write(html); document.close();
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); moiCai = e; veNutCai(); }); // document.open xóa sự kiện cũ
     setTimeout(veNutCai, 1200);
+    if (!K) setTimeout(xinKhoa, 300);
   }
   var cu = localStorage.getItem('ck_ui');
   var tai = fetch(API + '?a=ui').then(function (x) { return x.json(); }).then(function (j) {
